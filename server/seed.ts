@@ -6,6 +6,9 @@ import { eq } from "drizzle-orm";
 const DEFAULT_USER_ID = "default-user";
 
 export async function seedDatabase() {
+  console.log("Seeding database...");
+  console.log(process.env.DATABASE_URL);
+
   const existingThreads = await db.select().from(threads).where(eq(threads.userId, DEFAULT_USER_ID));
   if (existingThreads.length > 0) {
     return;
