@@ -1,0 +1,114 @@
+You are a senior frontend engineer.
+
+Build a modern, production-ready frontend using **Next.js 16 (App Router only)** for the project:
+
+"Intelligent Academic Knowledge System – A RAG-Based Second Brain for Students"
+
+Tech Stack (STRICT):
+- Next.js 16
+- App Router (/app directory)
+- TypeScript
+- Tailwind CSS
+- Axios
+- React Server Components + Client Components
+- Shadcn/UI for components
+- Responsive design
+
+Project Goal:
+A student-facing web app that allows users to upload academic content (PDFs, images, audio, video) and chat with an AI assistant powered by a Retrieval-Augmented Generation (RAG) backend.
+
+---
+
+### Pages & Routes
+
+1. Landing Page (`/`)
+- Hero section:
+  Title: "One Search → All Your Academic Knowledge"
+- Short explanation of RAG-based Second Brain
+- CTA button → Dashboard
+- Clean academic UI
+
+2. Dashboard (`/dashboard`)
+- Sidebar layout
+- Sections:
+  - Create new thread
+  - List of existing threads
+- Fetch threads using:
+  GET `/users/{user_id}/threads`
+
+3. Chat Page (`/chat/[threadId]`)
+- Chat UI similar to ChatGPT
+- Streaming-style UI (fake typing animation if streaming not available)
+- Message bubbles:
+  - User
+  - Assistant
+- Auto-scroll to latest message
+- Show citations under assistant messages:
+  - Document name
+  - Page number / timestamp
+- API:
+  - POST `/chat`
+  - GET `/chat/{thread_id}/history`
+
+4. Upload Page (`/upload`)
+- Upload academic content:
+  - PDFs
+  - Images
+  - Audio
+  - Video
+- Progress bar during upload
+- Show:
+  - chunks_added
+  - thread_id
+- API:
+  POST `/upload-pdf`
+
+5. Health Check (optional dev page)
+- GET `/health`
+
+---
+
+### Architecture Requirements
+
+- Use **Server Components** for data fetching where possible
+- Use **Client Components** for:
+  - Chat input
+  - File uploads
+  - Progress tracking
+- Create reusable components:
+  - Sidebar
+  - ChatBubble
+  - MessageList
+  - UploadCard
+- Create `lib/api.ts` Axios client with interceptors and error handling
+
+---
+
+### UI / UX
+
+- Light theme
+- Academic + minimal aesthetic
+- Smooth transitions
+- Clear typography
+- Mobile responsive
+
+---
+
+### Code Quality Rules
+
+- Strong TypeScript typing
+- No deprecated Next.js APIs
+- No Pages Router
+- No getServerSideProps
+- No legacy `next/router`
+- Use `next/navigation`
+- Clean folder structure
+
+---
+
+### Deliverables
+
+- Fully working Next.js 16 app
+- Tailwind + shadcn/ui configured
+- Easy backend URL configuration via env
+- Ready to run in Replit
