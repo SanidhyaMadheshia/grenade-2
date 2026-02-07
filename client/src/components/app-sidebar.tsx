@@ -21,12 +21,16 @@ import {
 } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Thread } from "@shared/schema";
+import { useState } from "react";
+
 
 const DEFAULT_USER_ID = "default-user";
 
 export function AppSidebar() {
   const [location, setLocation] = useLocation();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [ytLink, setYtLink] = useState("");
+
   const { toast } = useToast();
 
   // 1. Mutation for Uploading to FastAPI
@@ -46,7 +50,24 @@ export function AppSidebar() {
       }
       return response.json();
     },
-    onSuccess: (data) => {
+    onSuccess: async (data) => {
+      const ingestRes = await fetch("http://localhost:8000/ingest/pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          pdf_url: data.url,
+          filename: data.public_id + ".pdf",
+          thread_id: localStorage.getItem("session_id")
+        }),
+      });
+
+      if (!ingestRes.ok) {
+        const err = await ingestRes.json();
+        throw new Error(err.detail || "Ingestion failed");
+      }
+
+      const ingestData = await ingestRes.json();
+      console.log("Ingested:", ingestData);
       toast({
         title: "Success",
         description: "Document uploaded to Cloudinary",
@@ -62,6 +83,40 @@ export function AppSidebar() {
       });
     }
   });
+
+  const ytMutation = useMutation({
+    mutationFn: async (ytUrl: string) => {
+      const res = await fetch("http://localhost:8000/ingest/youtube", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          youtube_url: ytUrl,
+          thread_id: localStorage.getItem("session_id"),
+        }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || "YouTube ingestion failed");
+      }
+
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "YouTube video added to knowledge base",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        variant: "destructive",
+        title: "Failed",
+        description: error.message,
+      });
+    },
+  });
+
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -153,53 +208,37 @@ export function AppSidebar() {
                   <span>{uploadMutation.isPending ? "Uploading..." : "Upload PDF"}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
+              <SidebarMenuItem>
+                <div className="flex flex-col gap-2 px-2">
+                  <input
+                    type="text"
+                    placeholder="Paste YouTube link"
+                    value={ytLink}
+                    onChange={(e) => setYtLink(e.target.value)}
+                    className="h-8 rounded-md border bg-background px-2 text-sm"
+                  />
+
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={!ytLink || ytMutation.isPending}
+                    onClick={() => ytMutation.mutate(ytLink)}
+                  >
+                    {ytMutation.isPending ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <FileText className="w-4 h-4" />
+                    )}
+                    <span className="ml-2">Add YouTube</span>
+                  </Button>
+                </div>
+              </SidebarMenuItem>
+
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
 
-        <SidebarSeparator />
 
-        {/* Threads Group ... (Keep your existing thread mapping code here) */}
-        <SidebarGroup>
-          <SidebarGroupLabel className="flex items-center justify-between gap-2 pr-1">
-            <span>Threads</span>
-            <Button
-              size="icon"
-              variant="ghost"
-              className="h-5 w-5"
-              onClick={() => createThread.mutate()}
-              disabled={createThread.isPending}
-            >
-              <Plus className="w-3.5 h-3.5" />
-            </Button>
-          </SidebarGroupLabel>
-          <SidebarGroupContent>
-            {/* ... Your existing thread logic ... */}
-            <SidebarMenu>
-              {isLoading ? (
-                Array.from({ length: 3 }).map((_, i) => (
-                  <SidebarMenuItem key={i}>
-                    <div className="px-2 py-1.5"><Skeleton className="h-4 w-full" /></div>
-                  </SidebarMenuItem>
-                ))
-              ) : (
-                threads?.map((thread) => (
-                  <SidebarMenuItem key={thread.id}>
-                    <SidebarMenuButton asChild isActive={location === `/chat/${thread.id}`}>
-                      <Link href={`/chat/${thread.id}`}>
-                        <MessageSquare className="w-4 h-4 flex-shrink-0" />
-                        <span className="truncate">{thread.title}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                    <SidebarMenuAction showOnHover onClick={() => deleteThread.mutate(thread.id)}>
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </SidebarMenuAction>
-                  </SidebarMenuItem>
-                ))
-              )}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
       </SidebarContent>
       <SidebarFooter className="p-3">
         <div className="text-xs text-muted-foreground text-center">

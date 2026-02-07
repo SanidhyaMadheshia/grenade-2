@@ -48,7 +48,7 @@ function Router() {
     <AppLayout>
       <Switch>
         <Route path="/dashboard" component={Dashboard} />
-        <Route path="/chat/:threadId" component={ChatPage} />
+        <Route path="/chat" component={ChatPage} />
         <Route path="/upload" component={UploadPage} />
         <Route component={NotFound} />
       </Switch>

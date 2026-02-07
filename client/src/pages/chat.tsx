@@ -9,42 +9,82 @@ import { Textarea } from "@/components/ui/textarea";
 import { ChatBubble, TypingIndicator } from "@/components/chat-bubble";
 import { Send, Brain } from "lucide-react";
 import type { Message, Thread } from "@shared/schema";
+// import { threadId } from "worker_threads";
 
 export default function ChatPage() {
   const params = useParams<{ threadId: string }>();
-  const threadId = params.threadId;
+  // const threadId = params.threadId;
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
+  const [messages, setMessages] = useState<Message[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  const { data: thread } = useQuery<Thread>({
-    queryKey: ["/api/threads", threadId],
-  });
+  // const { data: thread } = useQuery<Thread>({
+  //   queryKey: ["/api/threads", threadId],
+  // });
 
-  const { data: messages, isLoading: messagesLoading } = useQuery<Message[]>({
-    queryKey: ["/api/chat", threadId, "history"],
-  });
+  // const { data: messages, isLoading: messagesLoading } = useQuery<Message[]>({
+  //   queryKey: ["/api/chat", threadId, "history"],
+  // });
+  useEffect(() => {
+    async function fetchSessionId() {
+      const res = await apiRequest("POST", "/session/new");
+      const data = await res.json();
+      localStorage.setItem("session_id", data.session_id);
+    }
 
+    if (!localStorage.getItem("session_id")) {
+      fetchSessionId();
+    }
+  }, []);
   const sendMessage = useMutation({
     mutationFn: async (content: string) => {
+      // Add user message immediately
+      const userMessage: Message = {
+        id: `user-${Date.now()}`,
+        threadId: "session",
+        role: "user",
+        content: content,
+        createdAt: new Date(),
+        citations: null,
+      };
+      setMessages((prev) => [...prev, userMessage]);
       setIsTyping(true);
-      const res = await apiRequest("POST", "/api/chat", {
-        thread_id: threadId,
+
+      const sessionId = localStorage.getItem("session_id");
+
+      const res = await apiRequest("POST", "/chat", {
+        session_id: sessionId,
         message: content,
       });
-      return res.json();
+
+      return res.json(); // backend response
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/chat", threadId, "history"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/threads", threadId] });
-      queryClient.invalidateQueries({ queryKey: ["/api/users", "default-user", "threads"] });
+
+    onSuccess: (data) => {
+      console.log("AI response:", data);
+
+      // Add AI response to messages
+      const aiMessage: Message = {
+        id: `ai-${Date.now()}`,
+        threadId: "session",
+        role: "assistant",
+        content: data.response || data.message || JSON.stringify(data),
+        createdAt: new Date(),
+        citations: data.citations || [],
+      };
+      setMessages((prev) => [...prev, aiMessage]);
+
       setIsTyping(false);
     },
-    onError: () => {
+
+    onError: (err) => {
+      console.error(err);
       setIsTyping(false);
     },
   });
+
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -71,32 +111,21 @@ export default function ChatPage() {
 
   return (
     <div className="flex flex-col h-full">
-      <SEO title={thread?.title || "Chat"} description="Chat with your AI-powered academic knowledge assistant." />
+      <SEO title="Chat" description="Chat with your AI-powered academic knowledge assistant." />
       <div className="border-b border-border px-4 py-3 flex items-center gap-3">
         <div className="w-8 h-8 rounded-md bg-primary/10 flex items-center justify-center flex-shrink-0">
           <Brain className="w-4 h-4 text-primary" />
         </div>
         <div className="min-w-0">
           <h1 className="text-sm font-semibold text-foreground truncate" data-testid="text-thread-title">
-            {thread?.title || "Thread"}
+            Chat Session
           </h1>
           <p className="text-xs text-muted-foreground">AI-powered knowledge assistant</p>
         </div>
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        {messagesLoading ? (
-          <div className="p-4 space-y-4">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className={`flex gap-3 ${i % 2 === 0 ? "" : "flex-row-reverse"}`}>
-                <Skeleton className="w-8 h-8 rounded-full flex-shrink-0" />
-                <div className="space-y-2 max-w-[60%]">
-                  <Skeleton className="h-16 w-full rounded-md" />
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : messages && messages.length > 0 ? (
+        {messages.length > 0 ? (
           <div className="py-2">
             {messages.map((message) => (
               <ChatBubble key={message.id} message={message} />

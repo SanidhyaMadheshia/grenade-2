@@ -136,7 +136,7 @@ export default function Dashboard() {
           </Card>
         </div>
 
-        <div className="flex items-center justify-between gap-4 flex-wrap mb-4">
+        {/* <div className="flex items-center justify-between gap-4 flex-wrap mb-4">
           <h2 className="text-lg font-semibold text-foreground">Your Threads</h2>
           <Button
             onClick={() => createThread.mutate()}
@@ -146,9 +146,9 @@ export default function Dashboard() {
             <Plus className="w-4 h-4 mr-1" />
             New Thread
           </Button>
-        </div>
+        </div> */}
 
-        {threadsLoading ? (
+        {/* {threadsLoading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {Array.from({ length: 4 }).map((_, i) => (
               <Card key={i}>
@@ -190,7 +190,7 @@ export default function Dashboard() {
               </Button>
             </CardContent>
           </Card>
-        )}
+        )} */}
 
         {uploads && uploads.length > 0 && (
           <div className="mt-8">
